@@ -20,11 +20,33 @@
 [functions."food-log"]
   timeout = 26
 
+[functions."check-in"]
+  timeout = 26
+
 # Food log lives at its own address, not on the main site.
 [[redirects]]
   from = "https://log.sprayberryfitness.com/"
   to = "/log.html"
   status = 200
+  force = true
+
+# Biweekly check-in lives next to the food log.
+[[redirects]]
+  from = "https://log.sprayberryfitness.com/checkin"
+  to = "/checkin.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://sprayberryfitness.com/checkin*"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.sprayberryfitness.com/checkin*"
+  to = "/"
+  status = 301
   force = true
 
 [[redirects]]

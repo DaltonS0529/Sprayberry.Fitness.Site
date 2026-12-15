@@ -180,7 +180,7 @@ summary::-webkit-details-marker{display:none}
       <div class="legend">Dashed line = your target. Tap a day to open it.</div>
     </section>
 
-    <p class="foot">Estimates from photos and descriptions. Portions and oils make the biggest difference, so add them when you can.<br>Questions? Text Dalton.</p>
+    <p class="foot">Estimates from photos and descriptions. Portions and oils make the biggest difference, so add them when you can.<br>Check-in day? <a id="ciLink" href="/checkin">Open your check-in</a> · Questions? Text Dalton.</p>
   </div>
 </div>
 
@@ -340,6 +340,7 @@ summary::-webkit-details-marker{display:none}
     btn.disabled = false; btn.textContent = "Log it";
   };
 
+  $("ciLink").href = "/checkin?c=" + encodeURIComponent(code);
   renderChips();
   if (!code) showGate(); else load();
 })();
