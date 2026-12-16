@@ -50,8 +50,62 @@ function shiftDate(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
+// ---- Public demo log ---------------------------------------------------------
+// log.sprayberryfitness.com/?c=demo is a shareable example. It isn't in
+// FOOD_LOG_CLIENTS, never shows in the coach summary, and any day nobody has
+// touched shows a sample day, so it effectively resets itself every day.
+const DEMO_CODE = "demo";
+const DEMO_CLIENT = { name: "Demo", calories: 2200, protein: 180, carbs: 220, fat: 70 };
+
+const sampleItem = (name, portion, calories, protein, carbs, fat) => ({ name, portion, calories, protein, carbs, fat });
+const SAMPLE_MEALS = {
+  breakfast: ["Breakfast", "Eggs, toast & berries", "3 eggs scrambled, 2 slices wheat toast, cup of strawberries", [
+    sampleItem("Eggs, scrambled", "3 large", 216, 19, 1, 15),
+    sampleItem("Whole wheat toast", "2 slices", 220, 10, 40, 3),
+    sampleItem("Strawberries", "1 cup", 50, 1, 12, 0)], "Solid protein start. Nice."],
+  lunch: ["Lunch", "Chicken rice bowl", "6 oz chicken, cup of rice, black beans and salsa", [
+    sampleItem("Chicken breast, cooked", "6 oz", 280, 53, 0, 6),
+    sampleItem("White rice, cooked", "1 cup", 205, 4, 45, 0),
+    sampleItem("Black beans", "1/2 cup", 114, 8, 20, 0),
+    sampleItem("Salsa", "1/4 cup", 20, 1, 4, 0)], "Great lunch. Most of your protein is already in."],
+  snack: ["Snack", "Greek yogurt & granola", "greek yogurt with granola and honey", [
+    sampleItem("Nonfat Greek yogurt", "1 cup", 130, 23, 9, 0),
+    sampleItem("Granola", "1/4 cup", 120, 3, 18, 4),
+    sampleItem("Honey", "1 tbsp", 64, 0, 17, 0)], "Easy 26g of protein."],
+  shake: ["Snack", "Protein shake", "protein shake with water", [
+    sampleItem("Whey protein", "1 scoop", 120, 25, 3, 1),
+    sampleItem("Banana", "1 medium", 105, 1, 27, 0)], "Quick protein top-up."],
+  dinner: ["Dinner", "Salmon, potatoes & broccoli", "5 oz salmon, roasted potatoes, broccoli", [
+    sampleItem("Salmon, baked", "5 oz", 290, 32, 0, 17),
+    sampleItem("Roasted potatoes + 1 tsp oil", "8 oz", 215, 5, 40, 5),
+    sampleItem("Broccoli", "1 cup", 30, 3, 6, 0)], "Counted the oil. That's where hidden calories live."],
+};
+
+function etToday() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
+
+function sampleDay(date) {
+  const today = etToday();
+  if (date > today) return [];
+  const n = new Date(date + "T12:00:00Z").getUTCDate();
+  let keys = ["breakfast", "lunch", n % 3 === 0 ? "shake" : "snack", "dinner"];
+  if (date === today) keys = ["breakfast", "lunch"]; // leave room to try logging
+  else if (n % 4 === 1) keys = keys.filter((k) => k !== "snack" && k !== "shake");
+  return keys.map((k, i) => {
+    const [meal, title, input, items, note] = SAMPLE_MEALS[k];
+    return {
+      id: `sample-${date}-${k}`,
+      at: `${date}T${String(12 + i * 3).padStart(2, "0")}:00:00.000Z`,
+      meal, title, input, photo: false, items, ...sumEntries(items), confidence: "high", note,
+    };
+  });
+}
+
 async function readDay(store, code, date) {
-  return (await store.get(`log/${code}/${date}`, { type: "json" })) || [];
+  const saved = await store.get(`log/${code}/${date}`, { type: "json" });
+  if (code === DEMO_CODE && saved === null) return sampleDay(date);
+  return saved || [];
 }
 
 async function lastNDays(store, code, date, n) {
@@ -181,6 +235,7 @@ export default async (req) => {
     const day = DATE_RE.test(date || "") ? date : new Date().toISOString().slice(0, 10);
     const out = [];
     for (const [code, c] of Object.entries(clients)) {
+      if (code === DEMO_CODE) continue;
       out.push({ name: c.name, targets: publicTargets(c, day), week: await lastNDays(store, code, day, 7), today: await readDay(store, code, day) });
     }
     return json(200, { date: day, clients: out });
@@ -196,7 +251,7 @@ export default async (req) => {
   }
 
   const code = (url.searchParams.get("c") || body.c || "").trim().toLowerCase();
-  const client = clients[code];
+  const client = code === DEMO_CODE ? DEMO_CLIENT : clients[code];
   if (!client) return json(404, { error: "This link isn't active. Text Dalton for your log link." });
 
   const date = url.searchParams.get("date") || body.date;
@@ -212,6 +267,8 @@ export default async (req) => {
   }
 
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
+
+  if (code === DEMO_CODE && date !== etToday()) return json(400, { error: "In the demo you can log meals for today." });
 
   const text = String(body.text || "").trim().slice(0, 1000);
   const image = typeof body.image === "string" ? body.image : "";
