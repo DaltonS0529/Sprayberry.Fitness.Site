@@ -194,7 +194,8 @@ summary::-webkit-details-marker{display:none}
   const params = new URLSearchParams(location.search);
   let code = (params.get("c") || "").trim().toLowerCase();
   try {
-    if (code) localStorage.setItem("sf_log_code", code);
+    if (code === "demo") { /* demo link: don't replace a real client's saved code */ }
+    else if (code) localStorage.setItem("sf_log_code", code);
     else code = localStorage.getItem("sf_log_code") || "";
   } catch (e) {}
 
@@ -242,7 +243,7 @@ summary::-webkit-details-marker{display:none}
 
   function render() {
     $("app").hidden = false; $("daynav").hidden = false;
-    $("hello").textContent = `${state.name}'s Food Log`;
+    $("hello").textContent = code === "demo" ? "Sample Food Log" : `${state.name}'s Food Log`;
     $("dayLabel").textContent = dayName(date);
     $("next").disabled = date >= today;
 
@@ -341,6 +342,14 @@ summary::-webkit-details-marker{display:none}
   };
 
   $("ciLink").href = "/checkin?c=" + encodeURIComponent(code);
+  if (code === "demo") {
+    $("ciLink").parentNode.innerHTML = 'This is a sample log from <a href="https://sprayberryfitness.com" style="color:var(--gold)">Sprayberry Fitness</a>. Coaching clients get their own private one.';
+    const b = document.createElement("div");
+    b.className = "card";
+    b.style.cssText = "border-color:var(--gold);padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.45";
+    b.innerHTML = '<b style="color:var(--gold)">Demo food log.</b> This is what Sprayberry Fitness clients use every day. Type a meal or snap a photo below and watch it estimate the calories and macros. Resets daily.';
+    document.querySelector(".top").insertAdjacentElement("afterend", b);
+  }
   renderChips();
   if (!code) showGate(); else load();
 })();
