@@ -122,6 +122,7 @@
   }
   input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 
+  .field-hint { font-size: 12.5px; color: var(--slate, #6b7280); margin: 6px 0 0; line-height: 1.4; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
   .seg {
@@ -512,13 +513,23 @@
         <input type="number" id="heightIn" placeholder="Inches" min="0" max="11">
       </div>
 
-      <label for="activity">Activity level</label>
-      <select id="activity">
-        <option value="1.2">Sedentary — desk job, little exercise</option>
-        <option value="1.375">Light — exercise 1-3 days/week</option>
-        <option value="1.55" selected>Moderate — exercise 3-5 days/week</option>
-        <option value="1.725">Active — exercise 6-7 days/week</option>
-        <option value="1.9">Very Active — physical job + training</option>
+      <label for="work">What do you do for work?</label>
+      <select id="work">
+        <option value="1.2" data-label="Mostly sitting">Mostly sitting — office, student, driver</option>
+        <option value="1.3" data-label="On your feet some" selected>On your feet some — teacher, cashier</option>
+        <option value="1.4" data-label="On your feet all day">On your feet all day — nurse, server</option>
+        <option value="1.55" data-label="Physical labor">Physical labor — mechanic, landscaper</option>
+        <option value="1.7" data-label="Heavy labor">Heavy labor — roofer, framer, mover</option>
+      </select>
+      <div class="field-hint">Shift work, or it changes day to day? Pick your average day.</div>
+
+      <label for="trainDays">How many days a week do you work out?</label>
+      <select id="trainDays">
+        <option value="0" data-add="0">0 — not right now</option>
+        <option value="2" data-add="0.1">1–2 days</option>
+        <option value="4" data-add="0.2" selected>3–4 days</option>
+        <option value="5" data-add="0.3">5–6 days</option>
+        <option value="6" data-add="0.35">Every day</option>
       </select>
 
       <label>Goal</label>
@@ -563,7 +574,15 @@
     const weightLbs = parseFloat(document.getElementById('weight').value);
     const ft = parseFloat(document.getElementById('heightFt').value) || 0;
     const inch = parseFloat(document.getElementById('heightIn').value) || 0;
-    const activity = parseFloat(document.getElementById('activity').value);
+    const workSel = document.getElementById('work');
+    const trainSel = document.getElementById('trainDays');
+    const workBase = parseFloat(workSel.value);
+    const trainOpt = trainSel.options[trainSel.selectedIndex];
+    // Job sets the base (daily movement outside the gym); workouts add on top.
+    const activity = Math.min(2.0, workBase + parseFloat(trainOpt.dataset.add));
+    const workLabel = workSel.options[workSel.selectedIndex].dataset.label;
+    const trainLabel = trainOpt.textContent.split(' — ')[0];
+    const pgDaysDefault = ({ '0': '3', '2': '2', '4': '4', '5': '5', '6': '6' })[trainSel.value] || '3';
 
     if (!age || !weightLbs || (!ft && !inch)) {
       document.getElementById('resultCol').innerHTML = '<div class="placeholder-note">Fill in age, weight, and height first.</div>';
@@ -667,6 +686,7 @@
           <input type="hidden" name="protein_g" value="${proteinG}" />
           <input type="hidden" name="carbs_g" value="${carbG}" />
           <input type="hidden" name="fat_g" value="${fatG}" />
+          <input type="hidden" name="work" value="${workLabel} · works out ${trainLabel}" />
           <button type="submit" id="resultsSubmitBtn">Email Me These Results</button>
         </form>
         <div class="capture-note">We'll also keep a copy so your coach can follow up with a plan built around these numbers.</div>
@@ -701,7 +721,7 @@
       <div class="pg-block">
         <div class="pg-block-head"><span class="pg-num">2</span><div class="pg-head-text"><h3>Training</h3><p>A weekly lifting split matched to your goal and equipment.</p></div></div>
         <div class="pg-grid">
-          <div><span class="pg-label">Training days per week</span><div class="chips">${chips('pgDays', [['2','2'],['3','3'],['4','4'],['5','5'],['6','6']], '3')}</div></div>
+          <div><span class="pg-label">Training days per week</span><div class="chips">${chips('pgDays', [['2','2'],['3','3'],['4','4'],['5','5'],['6','6']], pgDaysDefault)}</div></div>
           <div><span class="pg-label">Experience</span><div class="chips">${chips('pgExperience', [['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']], 'intermediate')}</div></div>
           <div class="pg-span"><span class="pg-label">Equipment</span><div class="chips">${chips('pgEquipment', [['full gym','Full gym'],['home gym (dumbbells/bands)','Home gym (dumbbells/bands)'],['bodyweight only','Bodyweight only']], 'full gym')}</div></div>
           <div class="pg-span"><label class="pg-label" for="pgLimitations">Injuries or limitations <em>(optional)</em></label><input type="text" id="pgLimitations" class="pg-input" placeholder="e.g. bad knee, shoulder injury"></div>
@@ -913,7 +933,7 @@
         }
         pgGateErr.style.display = 'none';
         lastName = gName;
-        const details = ['Days: ' + rv('pgDays'), 'Experience: ' + rv('pgExperience'), 'Equipment: ' + rv('pgEquipment'),
+        const details = ['Work: ' + workLabel, 'Days: ' + rv('pgDays'), 'Experience: ' + rv('pgExperience'), 'Equipment: ' + rv('pgEquipment'),
           'Diet: ' + (rv('pgRestriction') || 'none'), 'Meals/day: ' + rv('pgMeals'), runToggle.checked ? 'Running: ' + rv('pgRunGoal') : 'No running plan'].join(' · ');
         const lead = { name: gName, email: gEmail, phone: gPhone, goal: goalLabel, daily_calories: String(goalCalories),
           protein_g: String(proteinG), carbs_g: String(carbG), fat_g: String(fatG), plan_details: details };
@@ -1085,7 +1105,7 @@
 <form name="results" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="text" name="name" /><input type="email" name="email" /><input type="tel" name="phone" />
   <input type="text" name="goal" /><input type="text" name="daily_calories" /><input type="text" name="protein_g" />
-  <input type="text" name="carbs_g" /><input type="text" name="fat_g" /><input name="bot-field" />
+  <input type="text" name="carbs_g" /><input type="text" name="fat_g" /><input type="text" name="work" /><input name="bot-field" />
 </form>
 <form name="plan" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="text" name="name" /><input type="email" name="email" /><input type="tel" name="phone" />
