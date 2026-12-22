@@ -322,6 +322,18 @@
     transition: border-color 0.15s, background 0.15s;
   }
   .pg-download-btn:hover { border-color: var(--gold); background: var(--mist); }
+  .deep { margin-top: 26px; padding: 22px; border-radius: 14px; background: var(--ink); color: var(--mist, #EDEFF3); }
+  .deep-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  .deep-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; margin-top: 6px; color: #fff; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .deep-price { font-size: 18px; color: var(--ink); background: var(--gold); border-radius: 999px; padding: 2px 12px; }
+  .deep-sub { font-size: 14px; line-height: 1.55; margin: 10px 0 12px; color: #D4D8DF; }
+  .deep-list { margin: 0 0 16px 18px; padding: 0; font-size: 13.5px; line-height: 1.5; color: #D4D8DF; }
+  .deep-list li { margin-bottom: 4px; }
+  .deep-form { margin-top: 18px; background: var(--white); color: var(--ink); border-radius: 12px; padding: 18px; display: grid; gap: 8px; }
+  .deep-form .pg-label { margin: 10px 0 2px; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--ink); }
+  .deep-form textarea.pg-input { resize: vertical; font: inherit; }
+  .deep-private { font-size: 13px; line-height: 1.5; background: var(--mist); border-left: 3px solid var(--gold); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+  .deep .pg-fine { color: var(--slate); }
   .pg-gate { margin-top: 18px; padding: 20px; border: 2px solid var(--gold); border-radius: 12px; background: var(--white); }
   .pg-gate-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: var(--ink); }
   .pg-gate-sub { font-size: 13px; color: var(--slate); margin: 6px 0 12px; line-height: 1.5; }
@@ -756,6 +768,73 @@
           <div id="pgGateErr" class="pg-error" style="display:none;"></div>
         </form>
       </div>
+
+      <div id="deepDive" class="deep" hidden>
+        <div class="deep-eyebrow">Want it built around your actual life?</div>
+        <div class="deep-title">The Deep-Dive Plan <span class="deep-price">$10</span></div>
+        <p class="deep-sub">Your free plan runs on your numbers. The Deep-Dive runs on <em>you</em>: your job, your schedule, your hobbies, what's tripped you up before, and why you're doing this now. You answer a few questions, and I build you a detailed nutrition plan and an 8-week training program around them.</p>
+        <ul class="deep-list">
+          <li>An eating schedule built around your work hours or shifts</li>
+          <li>A sample day that hits your exact numbers, plus grab-and-go options</li>
+          <li>An 8-week program with progressions, swaps for your injuries, and a plan for missed days</li>
+          <li>A personal text from me within 48 hours with one tip from your answers</li>
+        </ul>
+        <button type="button" id="deepStart" class="pg-submit-btn">Start my Deep-Dive</button>
+
+        <form id="deepForm" class="deep-form" hidden novalidate>
+          <div class="deep-private">&#128274; <b>Your answers are private.</b> Only Dalton sees them. They're used only to build your plan and are never shared or sold.</div>
+
+          <label class="pg-label" for="dqPhone">Best number to text you <em>(for your 48-hour check-in)</em></label>
+          <input type="tel" id="dqPhone" class="pg-input" autocomplete="tel" placeholder="(706) 555-0123">
+
+          <label class="pg-label" for="dqWorkday">What do you do for work, and what does a normal workday look like?</label>
+          <textarea id="dqWorkday" class="pg-input" rows="3" placeholder="e.g. Nurse, three 12-hour night shifts a week. On my feet the whole time."></textarea>
+
+          <label class="pg-label" for="dqTrainTimes">When can you realistically work out?</label>
+          <textarea id="dqTrainTimes" class="pg-input" rows="2" placeholder="e.g. Mornings before work on Mon/Wed/Fri, Saturday afternoons"></textarea>
+
+          <label class="pg-label" for="dqHobbies">What do you do for fun? Hobbies, sports, weekends</label>
+          <textarea id="dqHobbies" class="pg-input" rows="2"></textarea>
+
+          <span class="pg-label">How's your work/life balance right now?</span>
+          <div class="chips">${chips('dqBalance', [['1','1 · Barely surviving'],['2','2'],['3','3 · Okay'],['4','4'],['5','5 · Great']], '')}</div>
+          <label class="pg-label" for="dqTimeDrain">What eats up most of your time and energy?</label>
+          <input type="text" id="dqTimeDrain" class="pg-input" placeholder="e.g. kids, commute, school, overtime">
+
+          <label class="pg-label" for="dqSeason">What's going on in your life or career right now?</label>
+          <textarea id="dqSeason" class="pg-input" rows="2" placeholder="New job, school, new baby, training for something, a fresh start..."></textarea>
+
+          <label class="pg-label" for="dqWhy">Why now? What made you want to start?</label>
+          <textarea id="dqWhy" class="pg-input" rows="2"></textarea>
+
+          <span class="pg-label">How motivated are you today, honestly?</span>
+          <div class="chips">${chips('dqMotivation', [['1-3','1–3 · Low'],['4-6','4–6 · Some days'],['7-8','7–8 · Ready'],['9-10','9–10 · All in']], '')}</div>
+
+          <label class="pg-label" for="dqObstacles">What's made it hard to stay consistent before?</label>
+          <textarea id="dqObstacles" class="pg-input" rows="2"></textarea>
+
+          <span class="pg-label">Sleep on a normal night</span>
+          <div class="chips">${chips('dqSleep', [['under 5 hours','Under 5 hrs'],['5-6 hours','5–6 hrs'],['7-8 hours','7–8 hrs'],['8+ hours','8+ hrs']], '')}</div>
+          <span class="pg-label">Stress level</span>
+          <div class="chips">${chips('dqStress', [['low','Low'],['medium','Medium'],['high','High']], '')}</div>
+
+          <label class="pg-label" for="dqEating">How do you eat right now? Who cooks, how often you eat out, cravings, your hardest time of day</label>
+          <textarea id="dqEating" class="pg-input" rows="3"></textarea>
+
+          <label class="pg-label" for="dqLoves">Foods you love and want to keep</label>
+          <input type="text" id="dqLoves" class="pg-input" placeholder="e.g. tacos, pasta, sweet tea">
+
+          <label class="pg-label" for="dqHealth">Any injuries, health conditions, medications or doctor's restrictions I should know about?</label>
+          <textarea id="dqHealth" class="pg-input" rows="2" placeholder="Write &quot;none&quot; if nothing"></textarea>
+
+          <label class="pg-label" for="dqWin">8 weeks from now, what would make this a win?</label>
+          <textarea id="dqWin" class="pg-input" rows="2"></textarea>
+
+          <button type="submit" id="deepPay" class="pg-submit-btn">Continue to secure checkout · $10</button>
+          <div id="deepErr" class="pg-error" style="display:none;"></div>
+          <p class="pg-fine">Paid securely through Stripe. Your plan is built the moment payment goes through.</p>
+        </form>
+      </div>
     `;
 
     const rv = (n) => { const el = document.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ''; };
@@ -942,6 +1021,7 @@
         if (typeof sendToFormspree === 'function') sendToFormspree('Free plan download', lead);
         if (typeof gtag === 'function') gtag('event', 'plan_lead');
         pgGate.classList.add('done');
+        document.getElementById('deepDive').hidden = false;
         document.getElementById('pgResult').classList.remove('pg-locked');
         pgDownloadBtn.textContent = 'Download Again';
       }
@@ -949,6 +1029,49 @@
       const doc = buildDownloadDoc(lastName, lastMealPlanText, lastGroceryListText, lastWorkoutText, lastRunText);
       const safeName = (lastName || 'my').replace(/[^a-z0-9]/gi, '-').toLowerCase();
       triggerDownload('sprayberry-' + safeName + '-plan.html', doc);
+    });
+
+    // ---- Deep-Dive Plan ($10): questions here, payment on Stripe, plan on deep-plan.html
+    const DEEP_PAY_URL = 'https://buy.stripe.com/14AdR96rz8t91mZceDf7i0d';
+    document.getElementById('deepStart').addEventListener('click', function () {
+      this.hidden = true;
+      document.getElementById('deepForm').hidden = false;
+      document.getElementById('dqPhone').value = document.getElementById('dqPhone').value || pgGatePhone.value.trim();
+      if (typeof gtag === 'function') gtag('event', 'deep_dive_started');
+      document.getElementById('dqWorkday').focus();
+    });
+    document.getElementById('deepForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const v = (id) => document.getElementById(id).value.trim();
+      const answers = {
+        workday: v('dqWorkday'), trainTimes: v('dqTrainTimes'), hobbies: v('dqHobbies'),
+        balance: rv('dqBalance'), timeDrain: v('dqTimeDrain'), season: v('dqSeason'), why: v('dqWhy'),
+        motivation: rv('dqMotivation'), obstacles: v('dqObstacles'), sleep: rv('dqSleep'), stress: rv('dqStress'),
+        eating: v('dqEating'), loves: v('dqLoves'), health: v('dqHealth'), win: v('dqWin'),
+      };
+      const err = document.getElementById('deepErr');
+      const phone = v('dqPhone');
+      if (phone.replace(/\D/g, '').length < 10 || !answers.workday || !answers.trainTimes || !answers.why || !answers.health) {
+        err.textContent = 'Add your phone number, plus at least your work, when you can train, why now, and the health question (write "none" if nothing).';
+        err.style.display = 'block';
+        return;
+      }
+      err.style.display = 'none';
+      const sexBtn = document.querySelector('#sexSeg .active');
+      const profile = {
+        name: lastName || pgGateName.value.trim(), email: pgGateEmail.value.trim(), phone: phone,
+        goalLabel: goalLabel, calories: goalCalories, protein: proteinG, carbs: carbG, fat: fatG,
+        sex: sexBtn ? sexBtn.dataset.val : '', age: document.getElementById('age').value,
+        weight: document.getElementById('weight').value,
+        height: (document.getElementById('heightFt').value || '?') + "'" + (document.getElementById('heightIn').value || '0') + '"',
+        work: workLabel, trainLabel: trainLabel, days: rv('pgDays'), experience: rv('pgExperience'), equipment: rv('pgEquipment'),
+        restriction: rv('pgRestriction'), meals: rv('pgMeals'), dislikes: document.getElementById('pgDislikes').value,
+        limitations: document.getElementById('pgLimitations').value,
+      };
+      try { localStorage.setItem('sf_deep_v1', JSON.stringify({ profile: profile, answers: answers, at: Date.now() })); } catch (x) {}
+      if (typeof gtag === 'function') gtag('event', 'deep_dive_checkout');
+      const q = profile.email ? '?prefilled_email=' + encodeURIComponent(profile.email) : '';
+      window.location.href = DEEP_PAY_URL + q;
     });
 
     pgSubmitBtn.addEventListener('click', async function () {
