@@ -23,6 +23,9 @@
 [functions."check-in"]
   timeout = 26
 
+[functions."deep-plan"]
+  timeout = 26
+
 # Food log lives at its own address, not on the main site.
 [[redirects]]
   from = "https://log.sprayberryfitness.com/"

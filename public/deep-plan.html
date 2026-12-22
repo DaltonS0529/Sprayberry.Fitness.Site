@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Your Deep-Dive Plan — Sprayberry Fitness</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3PXJQ86ERL"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-3PXJQ86ERL');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1B1F27; --gold:#C9A24B; --gold-deep:#8A6A24; --mist:#EDEFF3; --slate:#5E6470; --white:#fff; --line:rgba(27,31,39,.12); --danger:#B3261E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--mist); }
+  header { background: var(--ink); color: #fff; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  header .wrap { padding-top: 26px; padding-bottom: 26px; }
+  .brand { font: 700 15px 'Space Grotesk', sans-serif; color: #fff; text-decoration: none; }
+  .brand span { color: var(--gold); }
+  h1 { font: 700 30px/1.15 'Space Grotesk', sans-serif; margin: 14px 0 6px; }
+  header p { margin: 0; color: #C9CDD6; }
+  main .wrap { padding-top: 24px; padding-bottom: 48px; display: grid; gap: 18px; }
+  .card { background: var(--white); border-radius: 16px; padding: 22px 24px; box-shadow: 0 12px 30px -22px rgba(27,31,39,.35); }
+  .card h2 { font: 700 20px 'Space Grotesk', sans-serif; color: var(--gold-deep); margin: 0 0 6px; }
+  .status { display: flex; gap: 12px; align-items: center; color: var(--slate); }
+  .spin { width: 18px; height: 18px; border: 2.5px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: s .8s linear infinite; flex: none; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .plan h3 { font: 700 16px 'Space Grotesk', sans-serif; margin: 22px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .plan h3:first-child { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .plan p { margin: 0 0 10px; }
+  .plan ul { margin: 0 0 10px 20px; padding: 0; }
+  .plan li { margin-bottom: 5px; }
+  .plan strong { color: var(--gold-deep); }
+  .err { color: var(--danger); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  button, .btn { font: 600 15px 'Inter', sans-serif; border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer; background: var(--gold); color: var(--ink); text-decoration: none; }
+  button.ghost { background: transparent; border: 1.5px solid var(--ink); }
+  button:focus-visible, .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .note { font-size: 13.5px; color: var(--slate); }
+  .thanks b { color: var(--ink); }
+  [hidden] { display: none !important; }
+  @media print { header, .noprint { display: none !important; } body { background: #fff; } .card { box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="/">Sprayberry <span>Fitness</span></a>
+  <h1 id="title">Your Deep-Dive Plan</h1>
+  <p>Built around your numbers and everything you told me.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="card thanks noprint" id="thanks">
+    <div class="status" id="status"><span class="spin"></span><span>Payment received. Building your plan now. This takes about 30 seconds.</span></div>
+    <p class="err" id="topErr" hidden></p>
+  </div>
+
+  <section class="card" id="nutritionCard" hidden><h2>Your Nutrition Plan</h2><div class="plan" id="nutrition"></div></section>
+  <section class="card" id="trainingCard" hidden><h2>Your 8-Week Training Plan</h2><div class="plan" id="training"></div></section>
+
+  <div class="card noprint" id="actions" hidden>
+    <div class="btns">
+      <button type="button" id="dl">Download my plan</button>
+      <button type="button" class="ghost" onclick="window.print()">Print / save as PDF</button>
+    </div>
+    <p class="note">This page keeps working: bookmark it to come back to your plan anytime. I'll text you within 48 hours with one tip from your answers. — Dalton</p>
+  </div>
+</div></main>
+
+<!-- Static copy so Netlify registers the form at deploy time. -->
+<form name="deepdive" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="name"><input name="email"><input name="phone"><input name="session_id"><textarea name="answers"></textarea>
+  <textarea name="nutrition_plan"></textarea><textarea name="training_plan"></textarea><input name="bot-field">
+</form>
+
+<script src="assets/formspree.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const sessionId = new URLSearchParams(location.search).get('session_id') || '';
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('sf_deep_v1') || 'null'); } catch (e) {}
+  const profile = (saved && saved.profile) || {};
+  const answers = (saved && saved.answers) || {};
+  const texts = {};
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function formatPlan(raw) {
+    let html = '', para = [], list = [];
+    const fp = () => { if (para.length) { html += '<p>' + para.join('<br>') + '</p>'; para = []; } };
+    const fl = () => { if (list.length) { html += '<ul>' + list.map((i) => '<li>' + i + '</li>').join('') + '</ul>'; list = []; } };
+    escapeHtml(raw).split('\n').forEach((line) => {
+      const t = line.trim();
+      if (t.startsWith('## ')) { fp(); fl(); html += '<h3>' + t.slice(3) + '</h3>'; }
+      else if (t.startsWith('- ')) { fp(); list.push(t.slice(2)); }
+      else if (!t) { fp(); fl(); }
+      else { fl(); para.push(t); }
+    });
+    fp(); fl();
+    return html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  }
+
+  function fail(msg) {
+    $('status').hidden = true;
+    $('topErr').hidden = false;
+    $('topErr').innerHTML = escapeHtml(msg) + ' <button type="button" id="retry">Try again</button>';
+    $('retry').onclick = () => location.reload();
+  }
+
+  if (!/^cs_(live|test)_/.test(sessionId)) { fail("This page needs the link from your payment. If you paid and landed here without your plan, text Dalton and he'll send it."); return; }
+
+  async function getPart(part) {
+    const r = await fetch('/api/deep-plan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, part: part, profile: profile, answers: answers }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+    return d;
+  }
+
+  function show(part, d) {
+    texts[part] = d.text;
+    $(part).innerHTML = formatPlan(d.text);
+    $(part + 'Card').hidden = false;
+    if (d.name) $('title').textContent = d.name + '\u2019s Deep-Dive Plan';
+  }
+
+  Promise.allSettled([getPart('nutrition'), getPart('training')]).then((res) => {
+    const [n, t] = res;
+    if (n.status === 'fulfilled') show('nutrition', n.value);
+    if (t.status === 'fulfilled') show('training', t.value);
+    if (n.status === 'rejected' && t.status === 'rejected') { fail(n.reason.message); return; }
+    if (n.status === 'rejected' || t.status === 'rejected') { fail('Part of your plan didn\u2019t finish building.'); }
+    else { $('thanks').hidden = true; }
+    $('actions').hidden = false;
+    if (typeof gtag === 'function') gtag('event', 'deep_dive_delivered');
+    if (texts.nutrition && texts.training) sendCopy();
+  });
+
+  // A full copy goes to Dalton (Formspree + Netlify Forms), once per purchase.
+  function sendCopy() {
+    const key = 'sf_deep_sent_' + sessionId;
+    try { if (localStorage.getItem(key)) return; } catch (e) {}
+    const labels = { workday: 'Work & workday', trainTimes: 'When they can train', hobbies: 'Hobbies', balance: 'Work/life balance (1-5)', timeDrain: 'What eats their time', season: 'Life/career right now', why: 'Why now', motivation: 'Motivation', obstacles: 'What made it hard before', sleep: 'Sleep', stress: 'Stress', eating: 'How they eat now', loves: 'Foods they love', health: 'Health / injuries / meds', win: '8-week win' };
+    const answerText = Object.keys(labels).filter((k) => answers[k]).map((k) => labels[k] + ': ' + answers[k]).join('\n');
+    const numbers = [profile.goalLabel, profile.calories && profile.calories + ' cal', profile.protein && 'P' + profile.protein + '/C' + profile.carbs + '/F' + profile.fat, profile.work, profile.days && profile.days + ' training days', profile.experience, profile.equipment].filter(Boolean).join(' · ');
+    const data = {
+      name: profile.name || '', email: profile.email || '', phone: profile.phone || '', session_id: sessionId,
+      answers: 'NUMBERS: ' + numbers + '\n\n' + answerText,
+      nutrition_plan: texts.nutrition, training_plan: texts.training,
+    };
+    if (typeof sendToFormspree === 'function') sendToFormspree('Deep-Dive Plan ($10)', data);
+    const fd = new URLSearchParams(Object.assign({ 'form-name': 'deepdive', 'bot-field': '' }, data));
+    fetch('/', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd.toString() }).catch(() => {});
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+  }
+
+  $('dl').addEventListener('click', () => {
+    const name = profile.name || ($('title').textContent.split('\u2019')[0]) || 'My';
+    const sec = (title, txt) => txt ? '<section><h2>' + title + '</h2>' + formatPlan(txt) + '</section>' : '';
+    const doc = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + escapeHtml(name) + '\u2019s Deep-Dive Plan \u2014 Sprayberry Fitness</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">' +
+      '<style>body{font:15px/1.6 Inter,sans-serif;color:#1B1F27;background:#EDEFF3;margin:0;padding:32px 16px}.w{max-width:680px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden}' +
+      '.h{background:#1B1F27;color:#fff;padding:30px 34px}.h b{font:700 15px "Space Grotesk",sans-serif}.h b span{color:#C9A24B}.h h1{font:700 24px "Space Grotesk",sans-serif;margin:12px 0 4px}.h p{margin:0;color:#C9CDD6;font-size:13px}' +
+      'section{padding:22px 34px;border-top:1px solid rgba(27,31,39,.12)}h2{font:700 19px "Space Grotesk",sans-serif;color:#8A6A24;margin:0 0 8px}h3{font:700 15px "Space Grotesk",sans-serif;margin:18px 0 6px}ul{margin:0 0 10px 20px;padding:0}p{margin:0 0 10px}strong{color:#8A6A24}' +
+      '@media print{body{background:#fff;padding:0}}</style></head><body><div class="w"><div class="h"><b>Sprayberry <span>Fitness</span></b>' +
+      '<h1>' + escapeHtml(name) + '\u2019s Deep-Dive Plan</h1><p>Built ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + ' \u2014 sprayberryfitness.com</p></div>' +
+      sec('Your Nutrition Plan', texts.nutrition) + sec('Your 8-Week Training Plan', texts.training) + '</div></body></html>';
+    const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'sprayberry-' + name.replace(/[^a-z0-9]/gi, '-').toLowerCase() + '-deep-dive-plan.html';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    if (typeof gtag === 'function') gtag('event', 'deep_dive_downloaded');
+  });
+})();
+</script>
+</body>
+</html>
