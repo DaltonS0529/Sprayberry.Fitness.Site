@@ -148,9 +148,11 @@ async function dayPayload(store, code, client, date) {
 const SYSTEM_PROMPT = `You estimate calories and macros for meals logged by clients of Sprayberry Fitness, an online coaching business. Be a realistic, practical nutrition coach.
 
 Rules:
-- Break the meal into its main items. Use the portions the client gives; if none are given, assume a typical adult portion and say what you assumed in "portion".
-- For photos, judge portion size from the plate, utensils and packaging. Read nutrition labels if visible.
-- Account for cooking oils, butter, sauces and dressings when they are likely, since these are the most commonly missed calories.
+- Break the meal into its main items. Use the exact portions, brands and cooking methods the client gives; never enlarge them.
+- If no portion is given, assume a modest home-sized serving (e.g. 4 oz cooked meat, 1 cup cooked rice or pasta, 1 tbsp dressing), not a restaurant-sized one, and say what you assumed in "portion".
+- Never hide extras inside another item. Only include oil, butter, sauce or dressing if the client mentions it, it is clearly visible in a photo, or the food is fried or a restaurant dish. When you add one the client did not mention, make it its own item, put "(assumed)" at the end of its name, and keep it small (e.g. 1 tsp oil). The client can remove it.
+- Grilled, baked, air-fried, steamed or "plain" means no added fat beyond what the client says.
+- For photos, judge portion size from the plate, utensils and packaging. Read nutrition labels if visible and use them over your own guess.
 - Restaurant and fast-food items: use the chain's published numbers when you know them.
 - Calories should roughly equal protein*4 + carbs*4 + fat*9.
 - "note": one short, friendly coaching line (max 20 words) — e.g. a protein nudge or what would make the estimate more accurate. No lectures.
@@ -261,7 +263,19 @@ export default async (req) => {
 
   if (req.method === "DELETE") {
     const entries = await readDay(store, code, date);
-    const kept = entries.filter((e) => e.id !== body.id);
+    let kept;
+    if (Number.isInteger(body.item)) {
+      // Remove one item (e.g. an "(assumed)" oil) and recompute that meal's totals.
+      kept = entries
+        .map((e) => {
+          if (e.id !== body.id) return e;
+          const items = e.items.filter((_, i) => i !== body.item);
+          return items.length ? { ...e, items, ...sumEntries(items) } : null;
+        })
+        .filter(Boolean);
+    } else {
+      kept = entries.filter((e) => e.id !== body.id);
+    }
     await store.setJSON(`log/${code}/${date}`, kept);
     return json(200, await dayPayload(store, code, client, date));
   }
@@ -280,6 +294,12 @@ export default async (req) => {
 
   const existing = await readDay(store, code, date);
   if (existing.length >= MAX_LOGS_PER_DAY) return json(429, { error: "That's the max logs for one day." });
+
+  // Same words logged again within 5 minutes is almost always a double tap or a retry.
+  const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (text && !image && existing.some((e) => norm(e.input) === norm(text) && Date.now() - Date.parse(e.at) < 5 * 60 * 1000)) {
+    return json(409, { error: "You already logged that a moment ago, so I didn't add it twice. If you really had it twice, add \"again\" to the end." });
+  }
 
   let est;
   try {

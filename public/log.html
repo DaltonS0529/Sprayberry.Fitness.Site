@@ -98,6 +98,11 @@ summary::-webkit-details-marker{display:none}
 .items{margin:8px 0 0;padding:0;list-style:none;font-size:13px}
 .items li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px dashed var(--line)}
 .items li span{color:var(--muted)}
+.items li.assumed{color:var(--muted);font-style:italic}
+.items .ir{display:flex;align-items:center;gap:8px;flex:none}
+.item-del{all:unset;cursor:pointer;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;border:1px solid var(--line);color:var(--muted);font-size:12px}
+.item-del:hover,.item-del:focus-visible{border-color:var(--danger);color:var(--danger);outline:none}
+.hint-sm{font-size:12px;color:var(--muted);margin-top:6px}
 .note{font-size:13px;margin-top:8px;padding-left:10px;border-left:2px solid var(--gold)}
 .del{all:unset;cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px;display:inline-block}
 .del:hover{color:var(--danger)}
@@ -277,8 +282,9 @@ summary::-webkit-details-marker{display:none}
         </div>
         <div class="emac"><b>${e.protein}g</b> protein · <b>${e.carbs}g</b> carbs · <b>${e.fat}g</b> fat${e.confidence === "low" ? " · rough estimate" : ""}</div>
         ${e.note ? `<div class="note">${esc(e.note)}</div>` : ""}
-        <details><summary>See breakdown</summary>
-          <ul class="items">${e.items.map((i) => `<li><div>${esc(i.name)} <span>· ${esc(i.portion)}</span></div><div>${fmt(i.calories)}</div></li>`).join("")}</ul>
+        <details${e.items.some((i) => /\(assumed\)/i.test(i.name)) ? " open" : ""}><summary>See breakdown${e.items.some((i) => /\(assumed\)/i.test(i.name)) ? " · includes a guess" : ""}</summary>
+          <ul class="items">${e.items.map((i, n) => `<li class="${/\(assumed\)/i.test(i.name) ? "assumed" : ""}"><div>${esc(i.name)} <span>· ${esc(i.portion)}</span></div><div class="ir">${fmt(i.calories)}<button class="item-del" data-id="${e.id}" data-i="${n}" aria-label="Remove ${esc(i.name)}">✕</button></div></li>`).join("")}</ul>
+          <div class="hint-sm">Didn't eat something on this list? Tap ✕ to take it off.</div>
         </details>
         <button class="del" data-id="${e.id}">Remove</button>
       </article>`).join("") : `<div class="empty">Nothing logged ${date === today ? "yet today" : "this day"}.</div>`;
@@ -301,6 +307,12 @@ summary::-webkit-details-marker{display:none}
   $("next").onclick = () => { if (date < today) { date = shift(date, 1); load(); } };
 
   $("entries").addEventListener("click", async (e) => {
+    const x = e.target.closest(".item-del");
+    if (x) {
+      const r = await fetch(API, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ c: code, date, id: x.dataset.id, item: Number(x.dataset.i) }) });
+      if (r.ok) { state = await r.json(); render(); }
+      return;
+    }
     const b = e.target.closest(".del"); if (!b) return;
     if (!confirm("Remove this meal?")) return;
     const r = await fetch(API, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ c: code, date, id: b.dataset.id }) });
